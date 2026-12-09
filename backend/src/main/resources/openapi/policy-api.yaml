@@ -1,0 +1,85 @@
+openapi: 3.0.3
+info:
+  title: Chubb APAC Policy Management API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/policies:
+    get:
+      summary: Search and page policies
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string, enum: [ACTIVE, PENDING, EXPIRED, CANCELLED] }
+        - in: query
+          name: lineOfBusiness
+          schema: { type: string, enum: [PROPERTY, CASUALTY, ABH, MARINE] }
+        - in: query
+          name: region
+          schema: { type: string }
+        - in: query
+          name: flaggedForReview
+          schema: { type: boolean }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200': { description: Page of policies }
+  /api/v1/policies/{id}:
+    get:
+      summary: Get policy details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Policy details }
+        '404': { description: Policy not found }
+  /api/v1/policies/{id}/status:
+    patch:
+      summary: Change policy status and publish a Kafka event
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [ACTIVE, PENDING, EXPIRED, CANCELLED] }
+      responses:
+        '200': { description: Updated policy }
+  /api/v1/policies/flag:
+    patch:
+      summary: Flag up to 100 policies for review and publish Kafka events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [policyIds]
+              properties:
+                policyIds:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        '200': { description: Flag operation result }
+  /api/v1/policies/summary:
+    get:
+      summary: Get policy summary statistics
+      responses:
+        '200': { description: Summary statistics }
